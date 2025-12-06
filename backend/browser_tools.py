@@ -991,7 +991,12 @@ class GetCookiesTool(BaseTool):
 
 def get_all_browser_tools() -> list:
     """Get all browser automation tools"""
-    return [
+    from security.security_tools import get_security_tools, set_browser_manager as set_security_browser
+    
+    # Set browser manager for security tools
+    set_security_browser(get_browser_manager())
+    
+    browser_tools = [
         NavigateTool(),
         TakeScreenshotTool(),
         GetPageContentTool(),
@@ -1020,3 +1025,8 @@ def get_all_browser_tools() -> list:
         FindElementByTextTool(),
         GetCookiesTool(),
     ]
+    
+    # Add security tools
+    security_tools = get_security_tools()
+    
+    return browser_tools + security_tools

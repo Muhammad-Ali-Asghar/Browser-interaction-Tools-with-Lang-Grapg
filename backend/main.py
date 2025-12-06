@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Main entry point for the browser automation system
+Main entry point for the browser automation and security testing system
 """
 
 import os
@@ -13,27 +13,28 @@ load_dotenv()
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Browser Automation with LangChain",
+        description="Browser Automation & Security Testing with LangChain",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  python main.py server          Start the FastAPI server
-  python main.py cli             Start the interactive CLI
+  python main.py server                    Start the FastAPI server
+  python main.py cli                       Start the interactive CLI
   python main.py task "Go to google.com"   Execute a single task
+  python main.py scan https://example.com  Run security scan on URL
         """
     )
     
     parser.add_argument(
         "command",
-        choices=["server", "cli", "task"],
+        choices=["server", "cli", "task", "scan"],
         help="Command to run"
     )
     
     parser.add_argument(
-        "task_text",
+        "target",
         nargs="?",
         default=None,
-        help="Task text (only for 'task' command)"
+        help="Task text or target URL (for 'task' and 'scan' commands)"
     )
     
     parser.add_argument(
@@ -98,7 +99,7 @@ Examples:
         asyncio.run(cli_main())
     
     elif args.command == "task":
-        if not args.task_text:
+        if not args.target:
             print("❌ Error: Please provide a task text")
             print("   Example: python main.py task 'Go to google.com'")
             sys.exit(1)
@@ -113,8 +114,8 @@ Examples:
                 headless=not args.no_headless
             )
             try:
-                print(f"🔄 Executing task: {args.task_text}")
-                result = await agent.run(args.task_text)
+                print(f"🔄 Executing task: {args.target}")
+                result = await agent.run(args.target)
                 if result["success"]:
                     print(f"\n✅ Success:\n{result['output']}")
                 else:
@@ -123,6 +124,36 @@ Examples:
                 await agent.close()
         
         asyncio.run(run_task())
+    
+    elif args.command == "scan":
+        if not args.target:
+            print("❌ Error: Please provide a target URL")
+            print("   Example: python main.py scan https://example.com")
+            sys.exit(1)
+        
+        # Run AI-driven security scan
+        import asyncio
+        from ai_scanner import AIDrivenScanner
+        
+        async def run_scan():
+            scanner = AIDrivenScanner(
+                headless=not args.no_headless,
+                verbose=True
+            )
+            # Use deep_scan by default - the AI will explore and test everything
+            result = await scanner.run_scan(args.target, scan_type="deep_scan")
+            
+            if result["success"]:
+                print(f"\n✅ AI Scan completed!")
+                if result.get("reports"):
+                    print(f"📄 Reports saved to: ./reports/")
+                return 0
+            else:
+                print(f"\n❌ Scan failed: {result.get('error')}")
+                return 1
+        
+        exit_code = asyncio.run(run_scan())
+        sys.exit(exit_code)
 
 
 if __name__ == "__main__":
